@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>QR Team Join</title>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <style>
+    body, html {
+      height: 100%;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      transition: background-color 0.5s;
+    }
+    .message {
+      font-size: 2rem;
+      color: #fff;
+      padding: 20px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="message" id="message">Loading...</div>
+
+  <script>
+    // -------- Firebase config --------
+    const firebaseConfig = {
+  apiKey: "AIzaSyCAP982MhKXimlyvxnMrVUPrFZj4yMQxT8",
+  authDomain: "reacttutorial-e5dc8.firebaseapp.com",
+  databaseURL: "https://reacttutorial-e5dc8-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "reacttutorial-e5dc8",
+  storageBucket: "reacttutorial-e5dc8.firebasestorage.app",
+  messagingSenderId: "1016024510208",
+  appId: "1:1016024510208:web:4ee064077ea351845bcde5"
+};
+
+    // Initialize Firebase
+    const app = firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    // -------- Get team from URL --------
+    const urlParams = new URLSearchParams(window.location.search);
+    const teamId = urlParams.get('id'); // ?id=red
+
+    const messageEl = document.getElementById('message');
+
+    if (!teamId) {
+      messageEl.innerText = "No team ID found!";
+      messageEl.style.backgroundColor = "#333";
+    } else {
+      const teamRef = db.collection('teams').doc(teamId);
+
+      db.runTransaction(async (transaction) => {
+        const doc = await transaction.get(teamRef);
+        if (!doc.exists) {
+          throw "Team not found!";
+        }
+
+        const data = doc.data();
+        if (data.currentCount >= data.capacity) {
+          throw "Team full!";
+        }
+
+        transaction.update(teamRef, { currentCount: data.currentCount + 1 });
+
+        return data;
+      }).then((data) => {
+        messageEl.innerText = `Congrats! You joined Team ${teamId.toUpperCase()}`;
+        // Set background color
+        let colorMap = { red: "#e74c3c", blue: "#3498db", green: "#2ecc71", yellow: "#f1c40f", purple: "#9b59b6" };
+        document.body.style.backgroundColor = colorMap[teamId] || "#000";
+      }).catch((err) => {
+        messageEl.innerText = err;
+        messageEl.style.backgroundColor = "#555";
+      });
+    }
+  </script>
+</body>
+</html>
